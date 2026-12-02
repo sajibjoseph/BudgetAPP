@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
-private val ClearLedgerLightColorScheme = lightColorScheme(
+private val CashCraftLightColorScheme = lightColorScheme(
     primary = EmeraldPrimaryLight,
     onPrimary = OnEmeraldPrimaryLight,
     primaryContainer = EmeraldContainerLight,
@@ -44,7 +44,7 @@ private val ClearLedgerLightColorScheme = lightColorScheme(
     outlineVariant = OutlineVariantLight
 )
 
-private val ClearLedgerDarkColorScheme = darkColorScheme(
+private val CashCraftDarkColorScheme = darkColorScheme(
     primary = EmeraldPrimaryDark,
     onPrimary = OnEmeraldPrimaryDark,
     primaryContainer = EmeraldContainerDark,
@@ -71,7 +71,7 @@ private val ClearLedgerDarkColorScheme = darkColorScheme(
     outlineVariant = OutlineVariantDark
 )
 
-val ClearLedgerShapes = Shapes(
+val CashCraftShapes = Shapes(
     small = RoundedCornerShape(10.dp),
     medium = RoundedCornerShape(16.dp),
     large = RoundedCornerShape(22.dp),
@@ -98,7 +98,7 @@ val LocalFinanceColors = staticCompositionLocalOf {
 }
 
 @Composable
-fun ClearLedgerTheme(
+fun CashCraftTheme(
     themeMode: String = "SYSTEM",
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit
@@ -115,8 +115,8 @@ fun ClearLedgerTheme(
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-        darkTheme -> ClearLedgerDarkColorScheme
-        else -> ClearLedgerLightColorScheme
+        darkTheme -> CashCraftDarkColorScheme
+        else -> CashCraftLightColorScheme
     }
 
     val semanticColors = if (darkTheme) {
@@ -141,7 +141,7 @@ fun ClearLedgerTheme(
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,
-            shapes = ClearLedgerShapes,
+            shapes = CashCraftShapes,
             content = content
         )
     }

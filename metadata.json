@@ -1,6 +1,8 @@
 {
-  "name": "ClearLedger",
+  "name": "Cash Craft",
   "description": "Personal finance tracker with Gmail statement auto-scan, credit card due reminders, interactive spending charts, loan EMI and debt payoff forecaster, biometric lock, and Google Sign-In cloud sync.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

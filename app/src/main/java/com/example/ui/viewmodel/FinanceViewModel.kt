@@ -604,6 +604,39 @@ class FinanceViewModel(
         }
     }
 
+    fun importPastedEmailText(subject: String, bodyText: String, sender: String = "Bank Alert") {
+        viewModelScope.launch {
+            val parsed = withContext(Dispatchers.Default) {
+                com.example.data.gmail.GmailFinanceParser.parseRawEmailText(subject, bodyText, sender)
+            }
+            var addedTx = 0
+            var addedCards = 0
+            var addedAcc = 0
+            parsed.accounts.forEach { if (repository.saveAccount(it).isSuccess) addedAcc++ }
+            parsed.creditCards.forEach { if (repository.saveCreditCard(it).isSuccess) addedCards++ }
+            parsed.transactions.forEach { tx ->
+                if (repository.saveTransaction(tx).isSuccess) {
+                    addedTx++
+                    if (uiState.value.preferences.notificationsEnabled) {
+                        FinanceNotificationHelper.notifyTransaction(
+                            context = appContext,
+                            merchant = tx.merchant,
+                            amount = tx.amount,
+                            isIncome = tx.type == TransactionType.INCOME.wireValue,
+                            sourceLabel = "Email Paste"
+                        )
+                    }
+                }
+            }
+            val total = addedTx + addedCards + addedAcc
+            _statusMessage.value = if (total > 0) {
+                "Imported from email: +$addedTx tx, +$addedCards card(s), +$addedAcc statement(s)"
+            } else {
+                "Could not detect an amount or balance in the pasted email text."
+            }
+        }
+    }
+
     // --- Security, Preferences, Alerts & Delete All Data ---
 
     fun setBiometricLock(enabled: Boolean) {

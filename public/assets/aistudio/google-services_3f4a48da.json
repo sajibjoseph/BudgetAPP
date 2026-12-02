@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "994245820840",
+    "project_id": "cash-craft-7d00f",
+    "storage_bucket": "cash-craft-7d00f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:994245820840:android:43f9c4faf6fa85fc67dd9d",
+        "android_client_info": {
+          "package_name": "com.aistudio.cashcraft.kqxwvn"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "994245820840-08rbdupq3e6412hcp5jk9gjvf8nigd05.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.cashcraft.kqxwvn",
+            "certificate_hash": "dc64dec17589761a46c19ad384915965512d0178"
+          }
+        },
+        {
+          "client_id": "994245820840-at7sndgsghrs208jh7lco83clp580ukj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDkWBaf_putvMIGwJ-IXBN5o40iaJ8Gizo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "994245820840-at7sndgsghrs208jh7lco83clp580ukj.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

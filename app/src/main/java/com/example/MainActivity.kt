@@ -1,6 +1,7 @@
 package com.example
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
@@ -91,10 +92,11 @@ import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.BiometricLockScreen
 import com.example.ui.screens.LoansScreen
 import com.example.ui.screens.OverviewScreen
+import com.example.ui.screens.PasteEmailDialog
 import com.example.ui.screens.SettingsBottomSheet
 import com.example.ui.screens.SpendingScreen
 import com.example.ui.screens.StatementsScreen
-import com.example.ui.theme.ClearLedgerTheme
+import com.example.ui.theme.CashCraftTheme
 import com.example.ui.viewmodel.FinanceViewModel
 import com.example.worker.GmailAutoScanWorker
 import com.google.firebase.Firebase
@@ -107,15 +109,24 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         FinanceNotificationHelper.ensureChannels(this)
 
+        val sharedSubject = if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
+            intent.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty()
+        } else ""
+        val sharedBody = if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
+            intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
+        } else ""
+
         setContent {
             val localStore = remember { LocalSecurityStore(applicationContext) }
             val localPrefs by localStore.prefsFlow.collectAsStateWithLifecycle(initialValue = LocalSecurityPrefs())
 
-            ClearLedgerTheme(themeMode = localPrefs.themeMode, dynamicColor = true) {
-                ClearLedgerRoot(
+            CashCraftTheme(themeMode = localPrefs.themeMode, dynamicColor = true) {
+                CashCraftRoot(
                     activity = this,
                     localStore = localStore,
-                    localPrefs = localPrefs
+                    localPrefs = localPrefs,
+                    initialSharedSubject = sharedSubject,
+                    initialSharedBody = sharedBody
                 )
             }
         }
@@ -134,10 +145,12 @@ private enum class AppTab(
 }
 
 @Composable
-private fun ClearLedgerRoot(
+private fun CashCraftRoot(
     activity: FragmentActivity,
     localStore: LocalSecurityStore,
-    localPrefs: LocalSecurityPrefs
+    localPrefs: LocalSecurityPrefs,
+    initialSharedSubject: String,
+    initialSharedBody: String
 ) {
     var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
 
@@ -155,12 +168,14 @@ private fun ClearLedgerRoot(
         val uid = currentUser!!.uid
         val userEmail = currentUser!!.email.orEmpty()
         key(uid) {
-            AuthenticatedClearLedgerShell(
+            AuthenticatedCashCraftShell(
                 activity = activity,
                 currentUserId = uid,
                 userEmail = userEmail,
                 localStore = localStore,
-                localPrefs = localPrefs
+                localPrefs = localPrefs,
+                initialSharedSubject = initialSharedSubject,
+                initialSharedBody = initialSharedBody
             )
         }
     }
@@ -168,12 +183,14 @@ private fun ClearLedgerRoot(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AuthenticatedClearLedgerShell(
+private fun AuthenticatedCashCraftShell(
     activity: FragmentActivity,
     currentUserId: String,
     userEmail: String,
     localStore: LocalSecurityStore,
-    localPrefs: LocalSecurityPrefs
+    localPrefs: LocalSecurityPrefs,
+    initialSharedSubject: String,
+    initialSharedBody: String
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -286,6 +303,7 @@ private fun AuthenticatedClearLedgerShell(
     var showAddCardDialog by remember { mutableStateOf(false) }
     var showAddBudgetDialog by remember { mutableStateOf(false) }
     var showAddLoanDialog by remember { mutableStateOf(false) }
+    var showPasteEmailDialog by remember { mutableStateOf(initialSharedBody.isNotBlank()) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(statusMessage) {
@@ -316,7 +334,7 @@ private fun AuthenticatedClearLedgerShell(
                     title = {
                         Text(
                             text = when (activeTab) {
-                                AppTab.OVERVIEW -> "ClearLedger"
+                                AppTab.OVERVIEW -> "Cash Craft"
                                 AppTab.STATEMENTS -> "Statements & Cards"
                                 AppTab.SPENDING -> "Spending & Budgets"
                                 AppTab.LOANS -> "Loans & Payoff Plan"
@@ -437,6 +455,7 @@ private fun AuthenticatedClearLedgerShell(
                                 onConnectOrScanGmail = viewModel::connectOrScanGmail,
                                 onOpenSettings = { showSettingsSheet = true },
                                 onImportCsv = { csvPickerLauncher.launch(arrayOf("text/*", "text/csv", "application/csv")) },
+                                onPasteEmail = { showPasteEmailDialog = true },
                                 onAddTransaction = { showAddTxDialog = true },
                                 onAddAccount = { showAddAccountDialog = true },
                                 onAddCreditCard = { showAddCardDialog = true },
@@ -572,6 +591,14 @@ private fun AuthenticatedClearLedgerShell(
         AddLoanDialog(
             onDismiss = { showAddLoanDialog = false },
             onSave = viewModel::saveLoan
+        )
+    }
+    if (showPasteEmailDialog) {
+        PasteEmailDialog(
+            initialSubject = initialSharedSubject,
+            initialBody = initialSharedBody,
+            onDismiss = { showPasteEmailDialog = false },
+            onImport = { subject, body -> viewModel.importPastedEmailText(subject, body) }
         )
     }
 }

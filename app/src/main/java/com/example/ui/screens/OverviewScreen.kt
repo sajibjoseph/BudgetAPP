@@ -77,6 +77,7 @@ fun OverviewScreen(
     onConnectOrScanGmail: () -> Unit,
     onOpenSettings: () -> Unit,
     onImportCsv: () -> Unit,
+    onPasteEmail: () -> Unit,
     onAddTransaction: () -> Unit,
     onAddAccount: () -> Unit,
     onAddCreditCard: () -> Unit,
@@ -306,10 +307,20 @@ fun OverviewScreen(
                             Text("Add Card", maxLines = 1, style = MaterialTheme.typography.labelMedium)
                         }
                         OutlinedButton(
+                            onClick = onPasteEmail,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)
+                        ) {
+                            Icon(Icons.Default.Mail, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Paste", maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                        }
+                        OutlinedButton(
                             onClick = onImportCsv,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)
                         ) {
                             Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))

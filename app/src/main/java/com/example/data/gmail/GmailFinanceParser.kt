@@ -40,6 +40,33 @@ object GmailFinanceParser {
         RegexOption.IGNORE_CASE
     )
 
+    fun parseRawEmailText(subject: String, bodyText: String, sender: String = "Email Import"): ParsedGmailBatch {
+        val syntheticMsg = GmailMessageDetail(
+            id = "pasted_${System.currentTimeMillis()}",
+            snippet = bodyText,
+            internalDate = System.currentTimeMillis().toString(),
+            payload = GmailPayload(
+                mimeType = "text/plain",
+                headers = listOf(
+                    GmailHeader("Subject", subject.ifBlank { "Financial Alert" }),
+                    GmailHeader("From", sender.ifBlank { "Bank Alert" })
+                ),
+                body = GmailBody(
+                    data = Base64.encodeToString(
+                        bodyText.toByteArray(Charsets.UTF_8),
+                        Base64.URL_SAFE or Base64.NO_WRAP
+                    )
+                )
+            )
+        )
+        val parsed = parseMessages(listOf(syntheticMsg), emptySet())
+        return parsed.copy(
+            accounts = parsed.accounts.map { it.copy(source = DataSource.MANUAL.wireValue, gmailMessageId = null) },
+            creditCards = parsed.creditCards.map { it.copy(source = DataSource.MANUAL.wireValue, gmailMessageId = null) },
+            transactions = parsed.transactions.map { it.copy(source = DataSource.MANUAL.wireValue, gmailMessageId = null) }
+        )
+    }
+
     fun parseMessages(messages: List<GmailMessageDetail>, existingGmailIds: Set<String>): ParsedGmailBatch {
         val accounts = mutableListOf<BankAccount>()
         val cards = mutableListOf<CreditCardBill>()

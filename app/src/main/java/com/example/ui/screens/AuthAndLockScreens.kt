@@ -96,7 +96,7 @@ fun AuthScreen(
         ) {
             Image(
                 painter = painterResource(id = R.drawable.img_clearledger_hero_1796194571233),
-                contentDescription = "ClearLedger financial analytics illustration",
+                contentDescription = "Cash Craft financial analytics illustration",
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(190.dp)
@@ -107,7 +107,7 @@ fun AuthScreen(
             Spacer(Modifier.height(24.dp))
 
             Text(
-                text = "ClearLedger",
+                text = "Cash Craft",
                 style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.semantics { heading() }
@@ -283,7 +283,7 @@ fun BiometricLockScreen(
             }
             Spacer(Modifier.height(20.dp))
             Text(
-                text = "ClearLedger Locked",
+                text = "Cash Craft Locked",
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.semantics { heading() }

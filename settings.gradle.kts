@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "ClearLedger"
+rootProject.name = "Cash Craft"
 
 include(":app")

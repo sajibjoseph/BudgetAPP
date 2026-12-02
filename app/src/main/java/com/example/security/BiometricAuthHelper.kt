@@ -33,7 +33,7 @@ object BiometricAuthHelper {
 
     fun authenticate(
         activity: FragmentActivity,
-        title: String = "Unlock ClearLedger",
+        title: String = "Unlock Cash Craft",
         subtitle: String = "Verify your identity to access your financial statements and debt plans",
         onSuccess: () -> Unit,
         onError: (String) -> Unit

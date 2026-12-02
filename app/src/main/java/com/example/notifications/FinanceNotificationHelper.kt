@@ -19,9 +19,9 @@ import kotlin.math.abs
 
 object FinanceNotificationHelper {
 
-    const val CHANNEL_TRANSACTIONS = "clearledger_transactions"
-    const val CHANNEL_CARD_DUES = "clearledger_card_dues"
-    const val CHANNEL_BUDGET_ALERTS = "clearledger_budget_alerts"
+    const val CHANNEL_TRANSACTIONS = "cashcraft_transactions"
+    const val CHANNEL_CARD_DUES = "cashcraft_card_dues"
+    const val CHANNEL_BUDGET_ALERTS = "cashcraft_budget_alerts"
 
     fun ensureChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return

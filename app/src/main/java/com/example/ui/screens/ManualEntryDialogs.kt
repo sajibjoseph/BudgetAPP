@@ -683,3 +683,86 @@ fun AddLoanDialog(
         }
     )
 }
+
+@Composable
+fun PasteEmailDialog(
+    initialSubject: String = "",
+    initialBody: String = "",
+    onDismiss: () -> Unit,
+    onImport: (subject: String, body: String) -> Unit
+) {
+    var subject by remember(initialSubject) { mutableStateOf(initialSubject) }
+    var body by remember(initialBody) { mutableStateOf(initialBody) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Paste or Share Bank Email") },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "Paste any bank transaction alert, credit card bill, or e-statement text below—or share directly from your email app into Cash Craft. Works for everyone without Gmail OAuth verification.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = subject,
+                    onValueChange = { subject = it },
+                    label = { Text("Email Subject (optional)") },
+                    placeholder = { Text("e.g. Your Chase Sapphire statement is ready") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("paste_email_subject_input")
+                )
+                OutlinedTextField(
+                    value = body,
+                    onValueChange = {
+                        body = it
+                        error = null
+                    },
+                    label = { Text("Email Text / Alert Content") },
+                    placeholder = { Text("Paste transaction alert, statement balance, minimum due, or due date...") },
+                    minLines = 5,
+                    maxLines = 9,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("paste_email_body_input")
+                )
+                if (error != null) {
+                    Text(
+                        text = error!!,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (body.isBlank() && subject.isBlank()) {
+                        error = "Paste an email subject or alert message to parse."
+                    } else {
+                        onImport(subject.trim(), body.trim())
+                        onDismiss()
+                    }
+                },
+                modifier = Modifier.testTag("import_pasted_email_button")
+            ) {
+                Text("Parse & Save")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
+

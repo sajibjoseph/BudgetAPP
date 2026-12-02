@@ -256,7 +256,7 @@ fun SettingsBottomSheet(
                             val label = state.preferences.gmailEmail.ifBlank { userEmail }
                             "Connected ($label). Last scan: ${FinanceFormatters.shortDateTime(state.preferences.lastGmailSyncEpochMs)}"
                         } else {
-                            "Disconnected. Connect read-only Gmail access to automatically import bank statements, card dues, and alerts."
+                            "Disconnected. Connect read-only Gmail access to auto-scan statements. If Google shows an unverified app notice, tap Advanced → Go to Cash Craft, or use Paste/Share Email and CSV Import without Gmail OAuth."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -475,7 +475,7 @@ fun SettingsBottomSheet(
             onDismissRequest = { showDisconnectGmailConfirm = false },
             title = { Text("Disconnect Gmail?") },
             text = {
-                Text("ClearLedger will stop scanning your Gmail for bank statements and credit card alerts. Any records already saved will remain unless you choose Delete All Data.")
+                Text("Cash Craft will stop scanning your Gmail for bank statements and credit card alerts. Any records already saved will remain unless you choose Delete All Data.")
             },
             confirmButton = {
                 Button(

@@ -76,7 +76,7 @@ class GmailAutoScanWorker(
     }
 
     companion object {
-        private const val UNIQUE_WORK_NAME = "clearledger_periodic_finance_sync"
+        private const val UNIQUE_WORK_NAME = "cashcraft_periodic_finance_sync"
 
         fun schedule(context: Context) {
             val constraints = Constraints.Builder()
