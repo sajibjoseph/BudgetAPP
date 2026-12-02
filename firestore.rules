@@ -1,0 +1,349 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default-deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidSource(source) {
+      return source is string && source in ['GMAIL', 'CSV', 'MANUAL'];
+    }
+
+    function isValidCategory(category) {
+      return category is string && category in [
+        'Dining', 'Groceries', 'Housing', 'Utilities', 'Transport',
+        'Shopping', 'Health', 'Entertainment', 'Travel', 'Subscriptions',
+        'Income', 'Other'
+      ];
+    }
+
+    function isValidOptionalGmailMessageId(data) {
+      return !('gmailMessageId' in data) ||
+             data.gmailMessageId == null ||
+             (data.gmailMessageId is string && data.gmailMessageId.size() <= 128);
+    }
+
+    function isValidTimestampsOnCreate(data) {
+      return data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTimestampsOnUpdate(data, prev) {
+      return data.createdAt == prev.createdAt &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- Entity Validators ---
+    function isValidBankAccount(data, userId) {
+      return data.userId == userId &&
+             data.accountName is string && data.accountName.size() >= 1 && data.accountName.size() <= 80 &&
+             data.institution is string && data.institution.size() >= 1 && data.institution.size() <= 80 &&
+             data.lastFour is string && data.lastFour.size() <= 4 &&
+             data.accountType is string && data.accountType in ['CHECKING', 'SAVINGS', 'INVESTMENT'] &&
+             data.balance is number && data.balance >= -100000000 && data.balance <= 1000000000 &&
+             data.statementPeriod is string && data.statementPeriod.size() >= 1 && data.statementPeriod.size() <= 40 &&
+             data.monthlyInflow is number && data.monthlyInflow >= 0 && data.monthlyInflow <= 100000000 &&
+             data.monthlyOutflow is number && data.monthlyOutflow >= 0 && data.monthlyOutflow <= 100000000 &&
+             isValidSource(data.source) &&
+             isValidOptionalGmailMessageId(data);
+    }
+
+    function isValidCreditCardBill(data, userId) {
+      return data.userId == userId &&
+             data.cardName is string && data.cardName.size() >= 1 && data.cardName.size() <= 80 &&
+             data.issuer is string && data.issuer.size() >= 1 && data.issuer.size() <= 80 &&
+             data.lastFour is string && data.lastFour.size() <= 4 &&
+             data.statementBalance is number && data.statementBalance >= 0 && data.statementBalance <= 100000000 &&
+             data.minimumDue is number && data.minimumDue >= 0 && data.minimumDue <= 100000000 &&
+             data.creditLimit is number && data.creditLimit >= 0 && data.creditLimit <= 100000000 &&
+             data.dueDateEpochMs is int && data.dueDateEpochMs >= 0 &&
+             data.paid is bool &&
+             data.reminderDays is int && data.reminderDays >= 0 && data.reminderDays <= 30 &&
+             isValidSource(data.source) &&
+             isValidOptionalGmailMessageId(data);
+    }
+
+    function isValidTransaction(data, userId) {
+      return data.userId == userId &&
+             data.merchant is string && data.merchant.size() >= 1 && data.merchant.size() <= 100 &&
+             data.amount is number && data.amount > 0 && data.amount <= 100000000 &&
+             data.type is string && data.type in ['EXPENSE', 'INCOME'] &&
+             isValidCategory(data.category) &&
+             data.accountLabel is string && data.accountLabel.size() >= 1 && data.accountLabel.size() <= 80 &&
+             data.transactionEpochMs is int && data.transactionEpochMs >= 0 &&
+             isValidSource(data.source) &&
+             data.notes is string && data.notes.size() <= 300 &&
+             isValidOptionalGmailMessageId(data);
+    }
+
+    function isValidBudget(data, userId) {
+      return data.userId == userId &&
+             isValidCategory(data.category) &&
+             data.monthlyLimit is number && data.monthlyLimit > 0 && data.monthlyLimit <= 10000000 &&
+             data.alertThresholdPercent is int && data.alertThresholdPercent >= 10 && data.alertThresholdPercent <= 100;
+    }
+
+    function isValidLoan(data, userId) {
+      return data.userId == userId &&
+             data.loanName is string && data.loanName.size() >= 1 && data.loanName.size() <= 80 &&
+             data.loanType is string && data.loanType in ['MORTGAGE', 'AUTO', 'STUDENT', 'PERSONAL', 'CREDIT_CARD'] &&
+             data.originalPrincipal is number && data.originalPrincipal > 0 && data.originalPrincipal <= 100000000 &&
+             data.remainingBalance is number && data.remainingBalance >= 0 && data.remainingBalance <= 100000000 &&
+             data.annualInterestRate is number && data.annualInterestRate >= 0 && data.annualInterestRate <= 100 &&
+             data.monthlyPayment is number && data.monthlyPayment > 0 && data.monthlyPayment <= 10000000 &&
+             data.remainingMonths is int && data.remainingMonths >= 1 && data.remainingMonths <= 600 &&
+             data.dueDayOfMonth is int && data.dueDayOfMonth >= 1 && data.dueDayOfMonth <= 31;
+    }
+
+    function isValidAlert(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 300 &&
+             data.alertType is string && data.alertType in ['TRANSACTION', 'CARD_DUE', 'BUDGET_WARNING', 'GMAIL_SYNC'] &&
+             data.alertEpochMs is int && data.alertEpochMs >= 0 &&
+             data.read is bool;
+    }
+
+    function isValidPreferences(data, userId) {
+      return data.userId == userId &&
+             data.biometricLockEnabled is bool &&
+             data.privacyMaskEnabled is bool &&
+             data.gmailConnected is bool &&
+             data.gmailAutoScanEnabled is bool &&
+             data.gmailEmail is string && data.gmailEmail.size() <= 120 &&
+             data.lastGmailSyncEpochMs is int && data.lastGmailSyncEpochMs >= 0 &&
+             data.notificationsEnabled is bool &&
+             data.largeExpenseThreshold is number && data.largeExpenseThreshold >= 0 && data.largeExpenseThreshold <= 10000000 &&
+             data.dueReminderDays is int && data.dueReminderDays >= 1 && data.dueReminderDays <= 30 &&
+             data.themeMode is string && data.themeMode in ['SYSTEM', 'LIGHT', 'DARK'];
+    }
+
+    // --- Per-User Isolated Financial Collections ---
+    match /users/{userId} {
+
+      match /accounts/{accountId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(accountId);
+        allow create: if isOwner(userId) &&
+                         isValidId(accountId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'accountName', 'institution', 'lastFour', 'accountType',
+                           'balance', 'statementPeriod', 'monthlyInflow', 'monthlyOutflow',
+                           'source', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'accountName', 'institution', 'lastFour', 'accountType',
+                           'balance', 'statementPeriod', 'monthlyInflow', 'monthlyOutflow',
+                           'source', 'gmailMessageId', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestampsOnCreate(incoming()) &&
+                         isValidBankAccount(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(accountId) &&
+                         isValidBankAccount(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         isValidTimestampsOnUpdate(incoming(), existing()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'accountName', 'institution', 'lastFour', 'accountType',
+                           'balance', 'statementPeriod', 'monthlyInflow', 'monthlyOutflow',
+                           'source', 'gmailMessageId', 'updatedAt'
+                         ]);
+      }
+
+      match /creditCards/{cardId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(cardId);
+        allow create: if isOwner(userId) &&
+                         isValidId(cardId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'cardName', 'issuer', 'lastFour', 'statementBalance',
+                           'minimumDue', 'creditLimit', 'dueDateEpochMs', 'paid',
+                           'reminderDays', 'source', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'cardName', 'issuer', 'lastFour', 'statementBalance',
+                           'minimumDue', 'creditLimit', 'dueDateEpochMs', 'paid',
+                           'reminderDays', 'source', 'gmailMessageId', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestampsOnCreate(incoming()) &&
+                         isValidCreditCardBill(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(cardId) &&
+                         isValidCreditCardBill(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         isValidTimestampsOnUpdate(incoming(), existing()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'cardName', 'issuer', 'lastFour', 'statementBalance',
+                           'minimumDue', 'creditLimit', 'dueDateEpochMs', 'paid',
+                           'reminderDays', 'source', 'gmailMessageId', 'updatedAt'
+                         ]);
+      }
+
+      match /transactions/{txId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(txId);
+        allow create: if isOwner(userId) &&
+                         isValidId(txId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'merchant', 'amount', 'type', 'category',
+                           'accountLabel', 'transactionEpochMs', 'source', 'notes',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'merchant', 'amount', 'type', 'category',
+                           'accountLabel', 'transactionEpochMs', 'source', 'notes',
+                           'gmailMessageId', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestampsOnCreate(incoming()) &&
+                         isValidTransaction(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(txId) &&
+                         isValidTransaction(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         isValidTimestampsOnUpdate(incoming(), existing()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'merchant', 'amount', 'type', 'category', 'accountLabel',
+                           'transactionEpochMs', 'source', 'notes', 'gmailMessageId', 'updatedAt'
+                         ]);
+      }
+
+      match /budgets/{budgetId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(budgetId);
+        allow create: if isOwner(userId) &&
+                         isValidId(budgetId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'category', 'monthlyLimit', 'alertThresholdPercent',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'category', 'monthlyLimit', 'alertThresholdPercent',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestampsOnCreate(incoming()) &&
+                         isValidBudget(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(budgetId) &&
+                         isValidBudget(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().category == existing().category &&
+                         isValidTimestampsOnUpdate(incoming(), existing()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'monthlyLimit', 'alertThresholdPercent', 'updatedAt'
+                         ]);
+      }
+
+      match /loans/{loanId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(loanId);
+        allow create: if isOwner(userId) &&
+                         isValidId(loanId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'loanName', 'loanType', 'originalPrincipal',
+                           'remainingBalance', 'annualInterestRate', 'monthlyPayment',
+                           'remainingMonths', 'dueDayOfMonth', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'loanName', 'loanType', 'originalPrincipal',
+                           'remainingBalance', 'annualInterestRate', 'monthlyPayment',
+                           'remainingMonths', 'dueDayOfMonth', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestampsOnCreate(incoming()) &&
+                         isValidLoan(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(loanId) &&
+                         isValidLoan(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         isValidTimestampsOnUpdate(incoming(), existing()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'loanName', 'loanType', 'originalPrincipal', 'remainingBalance',
+                           'annualInterestRate', 'monthlyPayment', 'remainingMonths',
+                           'dueDayOfMonth', 'updatedAt'
+                         ]);
+      }
+
+      match /alerts/{alertId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(alertId);
+        allow create: if isOwner(userId) &&
+                         isValidId(alertId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'message', 'alertType', 'alertEpochMs',
+                           'read', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'message', 'alertType', 'alertEpochMs',
+                           'read', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestampsOnCreate(incoming()) &&
+                         isValidAlert(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(alertId) &&
+                         isValidAlert(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         isValidTimestampsOnUpdate(incoming(), existing()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'read', 'updatedAt'
+                         ]);
+      }
+
+      match /preferences/{prefId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(prefId);
+        allow create: if isOwner(userId) &&
+                         isValidId(prefId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'biometricLockEnabled', 'privacyMaskEnabled',
+                           'gmailConnected', 'gmailAutoScanEnabled', 'gmailEmail',
+                           'lastGmailSyncEpochMs', 'notificationsEnabled',
+                           'largeExpenseThreshold', 'dueReminderDays', 'themeMode',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'biometricLockEnabled', 'privacyMaskEnabled',
+                           'gmailConnected', 'gmailAutoScanEnabled', 'gmailEmail',
+                           'lastGmailSyncEpochMs', 'notificationsEnabled',
+                           'largeExpenseThreshold', 'dueReminderDays', 'themeMode',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestampsOnCreate(incoming()) &&
+                         isValidPreferences(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(prefId) &&
+                         isValidPreferences(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         isValidTimestampsOnUpdate(incoming(), existing()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'biometricLockEnabled', 'privacyMaskEnabled',
+                           'gmailConnected', 'gmailAutoScanEnabled', 'gmailEmail',
+                           'lastGmailSyncEpochMs', 'notificationsEnabled',
+                           'largeExpenseThreshold', 'dueReminderDays', 'themeMode',
+                           'updatedAt'
+                         ]);
+      }
+    }
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "entities": {
+    "BankAccount": {
+      "title": "BankAccount",
+      "description": "Tracked bank statement summary and account balance.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "accountName": { "type": "string" },
+        "institution": { "type": "string" },
+        "lastFour": { "type": "string" },
+        "accountType": { "type": "string", "enum": ["CHECKING", "SAVINGS", "INVESTMENT"] },
+        "balance": { "type": "number" },
+        "statementPeriod": { "type": "string" },
+        "monthlyInflow": { "type": "number" },
+        "monthlyOutflow": { "type": "number" },
+        "source": { "type": "string", "enum": ["GMAIL", "CSV", "MANUAL"] },
+        "gmailMessageId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "accountName", "institution", "lastFour", "accountType", "balance", "statementPeriod", "monthlyInflow", "monthlyOutflow", "source", "createdAt", "updatedAt"]
+    },
+    "CreditCardBill": {
+      "title": "CreditCardBill",
+      "description": "Credit card statement balance, due date, and payment status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "cardName": { "type": "string" },
+        "issuer": { "type": "string" },
+        "lastFour": { "type": "string" },
+        "statementBalance": { "type": "number" },
+        "minimumDue": { "type": "number" },
+        "creditLimit": { "type": "number" },
+        "dueDateEpochMs": { "type": "integer" },
+        "paid": { "type": "boolean" },
+        "reminderDays": { "type": "integer" },
+        "source": { "type": "string", "enum": ["GMAIL", "CSV", "MANUAL"] },
+        "gmailMessageId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "cardName", "issuer", "lastFour", "statementBalance", "minimumDue", "creditLimit", "dueDateEpochMs", "paid", "reminderDays", "source", "createdAt", "updatedAt"]
+    },
+    "FinanceTransaction": {
+      "title": "FinanceTransaction",
+      "description": "Individual income or expense entry from Gmail auto-scan, CSV import, or manual logging.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "merchant": { "type": "string" },
+        "amount": { "type": "number" },
+        "type": { "type": "string", "enum": ["EXPENSE", "INCOME"] },
+        "category": { "type": "string", "enum": ["Dining", "Groceries", "Housing", "Utilities", "Transport", "Shopping", "Health", "Entertainment", "Travel", "Subscriptions", "Income", "Other"] },
+        "accountLabel": { "type": "string" },
+        "transactionEpochMs": { "type": "integer" },
+        "source": { "type": "string", "enum": ["GMAIL", "CSV", "MANUAL"] },
+        "notes": { "type": "string" },
+        "gmailMessageId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "merchant", "amount", "type", "category", "accountLabel", "transactionEpochMs", "source", "notes", "createdAt", "updatedAt"]
+    },
+    "CategoryBudget": {
+      "title": "CategoryBudget",
+      "description": "Monthly spending limit and alert threshold for a spending category.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "category": { "type": "string", "enum": ["Dining", "Groceries", "Housing", "Utilities", "Transport", "Shopping", "Health", "Entertainment", "Travel", "Subscriptions", "Income", "Other"] },
+        "monthlyLimit": { "type": "number" },
+        "alertThresholdPercent": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "category", "monthlyLimit", "alertThresholdPercent", "createdAt", "updatedAt"]
+    },
+    "LoanAccount": {
+      "title": "LoanAccount",
+      "description": "Active loan tracked for EMI amortization and multi-loan debt payoff forecasting.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "loanName": { "type": "string" },
+        "loanType": { "type": "string", "enum": ["MORTGAGE", "AUTO", "STUDENT", "PERSONAL", "CREDIT_CARD"] },
+        "originalPrincipal": { "type": "number" },
+        "remainingBalance": { "type": "number" },
+        "annualInterestRate": { "type": "number" },
+        "monthlyPayment": { "type": "number" },
+        "remainingMonths": { "type": "integer" },
+        "dueDayOfMonth": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "loanName", "loanType", "originalPrincipal", "remainingBalance", "annualInterestRate", "monthlyPayment", "remainingMonths", "dueDayOfMonth", "createdAt", "updatedAt"]
+    },
+    "FinanceAlert": {
+      "title": "FinanceAlert",
+      "description": "In-app history record for real-time transaction, card due, budget, and Gmail sync notifications.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "alertType": { "type": "string", "enum": ["TRANSACTION", "CARD_DUE", "BUDGET_WARNING", "GMAIL_SYNC"] },
+        "alertEpochMs": { "type": "integer" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "message", "alertType", "alertEpochMs", "read", "createdAt", "updatedAt"]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "User security, Gmail auto-scan, notification, and theme preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "biometricLockEnabled": { "type": "boolean" },
+        "privacyMaskEnabled": { "type": "boolean" },
+        "gmailConnected": { "type": "boolean" },
+        "gmailAutoScanEnabled": { "type": "boolean" },
+        "gmailEmail": { "type": "string" },
+        "lastGmailSyncEpochMs": { "type": "integer" },
+        "notificationsEnabled": { "type": "boolean" },
+        "largeExpenseThreshold": { "type": "number" },
+        "dueReminderDays": { "type": "integer" },
+        "themeMode": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "biometricLockEnabled", "privacyMaskEnabled", "gmailConnected", "gmailAutoScanEnabled", "gmailEmail", "lastGmailSyncEpochMs", "notificationsEnabled", "largeExpenseThreshold", "dueReminderDays", "themeMode", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/BankAccount" },
+      "description": "Per-user tracked bank statements and account balances"
+    },
+    "/users/{userId}/creditCards/{cardId}": {
+      "schema": { "$ref": "#/entities/CreditCardBill" },
+      "description": "Per-user credit card statements and due dates"
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/FinanceTransaction" },
+      "description": "Per-user income and expense transactions"
+    },
+    "/users/{userId}/budgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/CategoryBudget" },
+      "description": "Per-user monthly spending budgets per category"
+    },
+    "/users/{userId}/loans/{loanId}": {
+      "schema": { "$ref": "#/entities/LoanAccount" },
+      "description": "Per-user active loans for amortization and debt payoff forecasts"
+    },
+    "/users/{userId}/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/FinanceAlert" },
+      "description": "Per-user notification and activity history"
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "Per-user security, Gmail auto-scan, notification, and theme preferences"
+    }
+  }
+}
